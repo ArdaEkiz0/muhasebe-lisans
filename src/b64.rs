@@ -1,9 +1,9 @@
 //! Base64 esnekliği.
 //!
 //! Python ve Worker tarafı karışık alfabe kullanıyor: bilet bölümleri
-//! url-safe-sans-padding (`worker/index.js` `_b64url`), gömülü açık anahtarlar
-//! ise standart alfabe + padding olabiliyor (`lisans.py:320`'deki
-//! `EvR...+RIgW91J6DLVSclZyJfc=`). `_b64url_coz` (`lisans.py:369-372`) her
+//! url-safe-sans-padding (worker_v2 ve v1 worker `_b64url`), gömülü açık anahtarlar
+//! ise standart alfabe + padding olabiliyor (`lisans.py` `AUTH_PUBLIC_KEY_B64`:
+//! `EvR...+RIgW91J6DLVSclZyJfc=`). `lisans.py` `_b64url_coz` her
 //! ikisini de sindirir; burası aynı hoşgörüyı uygular.
 
 use base64::Engine as _;

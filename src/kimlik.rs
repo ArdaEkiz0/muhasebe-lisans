@@ -1,12 +1,13 @@
 //! Cihaz kimliği ve deneme satırı anahtarı — üretim tarifleri.
 //!
-//! Python `lisans.py:837-850` (cihaz_id) ve `:879-886` (deneme anahtarı) ile
-//! birebir. TOHUMUN NE OLDUĞU buranın işi değil (recipe sözleşme dokumanında):
+//! Python `lisans.py` `cihaz_parmak_izi` ile birebir. `deneme_anahtari` v1
+//! deneme satırının tarifidir; v2'de (25 Kas) deneme kalktı, Python'da
+//! karşılığı yok, yalnız eski kayıtları tanımak için duruyor. TOHUMUN NE OLDUĞU buranın işi değil (recipe sözleşme dokumanında):
 //! - Paket dünyası (kabuk + paket içi modüller): `MachineGuid | diskSeri`
 //!   (kabuğun "yeni" tarifi) ve ONEK `"KDV"` — kabukla AYNI kimlik üretilmeli,
 //!   yoksa bilet sahiplik kontrolü tutmaz.
 //! - Ayakta duran kendi başına ürünler: kendi ONEK'ları ve kendi tohum
-//!   zincirleri (bkz. docs/LISANS_SOZLESMESI.md §10).
+//!   zincirleri (bkz. kaynak deposundaki docs/LISANS_SOZLESMESI.md §10).
 
 use sha2::{Digest, Sha256};
 
@@ -31,7 +32,7 @@ pub fn cihaz_id(tohum: &str, onek: &str) -> String {
 }
 
 /// Deneme satırı anahtarı: `DENEME-` + sha256(tohum)[-12:] (küçük harf).
-/// Python `lisans.py:879-886` aynası; paket.db `moduller.modul` kolonu da
+/// ESKİ (v1) `lisans.py` deneme satırı tarifi; paket.db `moduller.modul` kolonu da
 /// modül başına benzer bir anahtar taşır — çağıran hangi tohumu kullanacağını
 /// sözleşmeden bilir.
 pub fn deneme_anahtari(tohum: &str) -> String {

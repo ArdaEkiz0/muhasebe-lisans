@@ -1,5 +1,7 @@
-//! SAF karar mantığı — Python `rust/lisans_hizli/src/lib.rs` (pyo3) ile
-//! birebir aynı kurallar. Eşitlik `tests/sozlesme.rs`'deki altın vektörlerle
+//! SAF karar mantığı — Python `rust/lisans_hizli/src/lib.rs` (pyo3) v1 ile
+//! birebir aynı kurallar. v2 (25 Kas) `lisans_hizli`'den `deneme_karari`yı
+//! çıkardı ve `bilet_karari`na `modul == "paket"` kuralını ekledi; bu dosya
+//! henüz v1'de (bkz. README "Bilinen farklar"). Eşitlik `tests/sozlesme.rs`'deki altın vektörlerle
 //! (canlı .pyd'den üretildi) kilitlidir.
 
 use crate::Hata;
@@ -99,12 +101,13 @@ pub struct BiletKarari {
 }
 
 /// Bilet → modül kararı; `Ok(None)` = bilet bu modül/cihaz için geçersiz
-/// (çağıran denemeye düşer). İMZA DOĞRULAMASI burada değil: çağıran önce
+/// (v1'de çağıran denemeye düşerdi; v2'de kilit). İMZA DOĞRULAMASI burada değil: çağıran önce
 /// `bilet::bilet_dogrula` ile doğrulamalı, sonra gövdeyi buraya vermeli.
 ///
 /// `modul` küçük harfli beklenir ("kdv", "mizan", "sgk", ...). `modul`
 /// alanı olmayan ESKİ biletler yalnız "kdv" sayılır (geriye uyum,
-/// `lib.rs:173-177`).
+/// `lisans_hizli` `bilet_karari`). DİKKAT: v2 `"paket"` biletini burası
+/// başka modüller için kabul ETMEZ; `lisans_hizli` v2 eder.
 pub fn bilet_karari(
     modul: &str,
     bilet_modul: Option<&str>,

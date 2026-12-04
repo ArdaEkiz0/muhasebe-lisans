@@ -1,9 +1,11 @@
 //! Sunucu bileti: `b64url(govde_json).b64url(Ed25519_imza)`.
 //!
 //! Kaynak (birebir doğrulandı):
-//! - Üretim: `worker/index.js:798-818` — imzalanan yük **govde JSON'unun
-//!   ham UTF-8 baytlarıdır**, b64 metni DEĞİL.
-//! - Tüketim: `lisans.py:375-392` (`_bilet_dogrula`) — 2 bölüm, imzasız
+//! - Üretim: worker_v2 `biletImzala` (v1: `worker/index.js` `yetkiImzala`) —
+//!   imzalanan yük **govde JSON'unun ham UTF-8 baytlarıdır**, b64 metni DEĞİL.
+//!   v2 gövdesi: `{hwid, until, iat, modul, key, tip, min_surum, donem_sonu}`;
+//!   burada yalnız `hwid/until/iat/modul` çözülür.
+//! - Tüketim: `lisans.py` `_bilet_dogrula` — 2 bölüm, imzasız
 //!   bilet None; gövde dict değilse None. Fail-closed.
 //!
 //! Aynı biçim yetki bileti ve modül bileti için kullanılır (`modul` alanı

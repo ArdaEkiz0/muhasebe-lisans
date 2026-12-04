@@ -1,6 +1,6 @@
 //! Sözleşme testleri — altın vektörler CANLI Python tarafından üretildi.
 //!
-//! `rust/lisans_hizli` (pyo3, Muhasebe Paketi deposu) derlenmiş .pyd'i
+//! `rust/lisans_hizli` (pyo3, Muhasebe Paketi kaynak deposu; v1 hâli) derlenmiş .pyd'i
 //! `.venv-derle` Python'u ile çalıştırılıp aynı girdiler için çıktı alındı;
 //! aşağıdaki beklenen değerler odur (21 Kas 2026). Yani bu crate, müşterinin
 //! bugün kullandığı karar motoruyla aynı kararı verdiğini kanıtlar.
