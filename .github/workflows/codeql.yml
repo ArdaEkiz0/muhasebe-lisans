@@ -1,0 +1,34 @@
+name: codeql
+# Acik depo: CodeQL kod taramasi ucretsiz. Sonuclar Security > Code scanning.
+# Linux runner, PR'da ve haftada bir.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "0 4 * * 1" # her pazartesi 04:00 UTC
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  analiz:
+    name: CodeQL (${{ matrix.dil }})
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      security-events: write
+    strategy:
+      fail-fast: false
+      matrix:
+        dil: [rust, actions]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: ${{ matrix.dil }}
+          build-mode: none
+      - uses: github/codeql-action/analyze@v4
+        with:
+          category: "/language:${{ matrix.dil }}"
