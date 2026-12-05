@@ -2,24 +2,31 @@
 //!
 //! Bir sabiti buradan değiştirmek, Python tarafında da (`lisans.py`,
 //! `lisans_cekirdek.py`, worker) aynı anda değişmedikçe YAYINLAMAYI
-//! BOZAR; ikisi birlikte hareket eder. Kaynak satırları yorumda.
+//! BOZAR; ikisi birlikte hareket eder. Python karşılıkları yorumda, satır
+//! numarası yerine ad ile verilir (satır numaraları hızla eskiyordu).
+//! v2 (25 Kas 2026): deneme kalktı; `DENEME_GUN` ve `CEVRIMDISI_GUN` yalnız
+//! v1 uyumu ve altın vektörler için duruyor.
 
-/// Deneme süresi, gün. `lisans_cekirdek.py:51` / worker `DEMO_DAYS`.
+/// ESKİ (v1) deneme süresi, gün. v2'de deneme YOK: `lisans.py`,
+/// `lisans_cekirdek.py` ve worker_v2'de karşılığı kalmadı; yalnız eski
+/// worker (v1) `DEMO_DAYS` hâlâ 15. Yeni kodda kullanmayın.
 pub const DENEME_GUN: i64 = 15;
 
-/// Sunucu hiç görmemiş kurulumun çevrimdışı çalışma hakkı, gün. `lisans.py:44`.
+/// ESKİ (v1): sunucu hiç görmemiş kurulumun çevrimdışı çalışma hakkı, gün.
+/// v2'de `lisans.py`'den kaldırıldı (bilet yoksa kilit). Yeni kodda kullanmayın.
 pub const CEVRIMDISI_GUN: i64 = 3;
 
-/// Satılmış anahtar için bitişten sonraki tolerans, gün. `lisans.py:45`.
+/// Satılmış anahtar için bitişten sonraki tolerans, gün. `lisans.py` `GRACE_GUN`.
 pub const GRACE_GUN: i64 = 14;
 
-/// Anahtar başına en çok cihaz. `lisans.py:40`.
+/// Eski (v1) imzalı anahtarda en çok cihaz. `lisans.py` `MAKS_CIHAZ`.
+/// v2'de cihaz hakkı anahtar başına sunucuda (worker_v2 `cihaz_hakki`) tutulur.
 pub const MAKS_CIHAZ: u32 = 5;
 
-/// Saat sapma toleransı, saniye. `lisans.py:186`.
+/// Saat sapma toleransı, saniye. `lisans.py` `SAAT_SAPMA_TOLERANS_SN` (30 dk).
 pub const SAAT_SAPMA_TOLERANS_SN: i64 = 1800;
 
-/// Satıcı anahtar üretim alfabesi (I, O, 0, 1 yok). `lisans.py:1242-1245`.
+/// Satıcı anahtar üretim alfabesi (I, O, 0, 1 yok). `lisans.py` `anahtar_kimlik_uret` (legacy) içindeki alfabe.
 /// DOĞRULAMA bunu kontrol ETMEZ (Python da etmez): biçim + imza esastır;
 /// alfabe yalnız satıcı araçları içindir.
 pub const ANAHTAR_ALFABE: &str = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -28,10 +35,10 @@ pub const ANAHTAR_ALFABE: &str = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 // Bunlar GİZLİ DEĞİLDİR: zaten her dağıtılan uygulamanın içine gömülüdür.
 // Gizli olan yalnız sunucudaki imzalama anahtarıdır ve bu crate'e giremez.
 
-/// KDV satılmış anahtar imzası. `lisans.py:51` (PUBLIC_KEY_B64).
+/// KDV satılmış anahtar imzası (v1 anahtarları). `lisans.py` `PUBLIC_KEY_B64`.
 pub const KDV_SATIS_ACIK_ANAHTARI: &str = "JvSSAsBFgPbVQpyLhCFV23AzDpRlk3OjVJbttlI209w";
 
-/// Paket yetki/modül bileti imzası. `lisans.py:320` (AUTH_PUBLIC_KEY_B64).
+/// Paket yetki/modül bileti imzası (v1 ve v2/worker_v2 biletleri). `lisans.py` `AUTH_PUBLIC_KEY_B64`.
 pub const PAKET_YETKI_ACIK_ANAHTARI: &str = "EvVRjtCn4wMDAtp5oxeL3C+SRIgW91J6DLVSclZyJfc=";
 
 /// E-Kesinti lease/manifest imzası. `ekesinti/config.py:14` (LICENSE_PUBLIC_KEY).

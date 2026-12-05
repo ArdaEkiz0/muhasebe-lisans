@@ -1,9 +1,11 @@
-//! Satılmış müşteri anahtarı: `ONEK-XXXX-XXXX-XXXX-XXXX.BİTİŞ.LİMİT.imza`.
+//! ESKİ (v1) satılmış müşteri anahtarı: `ONEK-XXXX-XXXX-XXXX-XXXX.BİTİŞ.LİMİT.imza`.
+//! v2'de satış `MP-XXXX-XXXX-XXXX` ürün anahtarı + sunucu biletiyle yapılır;
+//! bu biçim yalnız eski kayıtlar içindir.
 //!
-//! KDV ve LMZ aynı yapıyı kullanır (`lisans.py:1063-1126`,
+//! KDV ve LMZ aynı yapıyı kullanır (`lisans.py` `anahtar_gir`,
 //! `lucamizan/lisans/anahtar.py`). İmzalanan yük, ilk üç bölümün nokta ile
 //! birleştirilmiş hâlinin UTF-8 baytlarıdır: `f"{anahtar}.{bitis}.{maxdev}"`
-//! (`lisans.py:1090`).
+//! (`lisans.py` `anahtar_gir`).
 //!
 //! Biçim denetimi Python ile aynı sertliktedir: 5 tireli grup, doğru ONEK,
 //! her grup 4 karakter. ALFABE DENETİ YAPILMAZ (Python da yapmaz) — imza

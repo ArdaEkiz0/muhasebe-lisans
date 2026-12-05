@@ -1,6 +1,11 @@
-//! Muhasebe Paketi lisans/deneme karar çekirdeği.
+//! Muhasebe Paketi lisans doğrulama ve karar çekirdeği.
 //!
-//! Bağlayıcı sözleşme: `Muhasebe Paketi` reposu, `docs/LISANS_SOZLESMESI.md`.
+//! Bağlayıcı sözleşme: Muhasebe Paketi'nin özel kaynak deposundaki
+//! `docs/LISANS_SOZLESMESI.md`.
+//!
+//! Not: crate 21 Kas 2026 (v1) sözleşmesine göre yazıldı. 25 Kas'tan beri
+//! (v2) deneme yok ve `modul: "paket"` bileti tüm modülleri açar; bu crate
+//! henüz bunu uygulamıyor. Farklar README'nin "Bilinen farklar" bölümünde.
 //! Bu crate Python satırının (`lisans.py`, `lisans_cekirdek.py`,
 //! `rust/lisans_hizli` pyo3 eklentisi) Rust karşılığıdır ve aynı kuralları
 //! uygular: girdi alır, karar döner. Disk, kayıt defteri ve ağ erişimi YOK;
