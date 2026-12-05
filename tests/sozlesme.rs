@@ -1,12 +1,63 @@
 //! Sözleşme testleri — altın vektörler CANLI Python tarafından üretildi.
 //!
-//! `rust/lisans_hizli` (pyo3, Muhasebe Paketi kaynak deposu; v1 hâli) derlenmiş .pyd'i
-//! `.venv-derle` Python'u ile çalıştırılıp aynı girdiler için çıktı alındı;
-//! aşağıdaki beklenen değerler odur (21 Kas 2026). Yani bu crate, müşterinin
-//! bugün kullandığı karar motoruyla aynı kararı verdiğini kanıtlar.
-//! Yenir üretme komutu bu dosyanın sonundaki yorumda.
+//! v2 vektörleri (`v2_*` testleri): `rust/lisans_hizli` (pyo3, Muhasebe Paketi
+//! kaynak deposu, v2 hâli, `main` bf2b79b) derlenip Python 3.13'ten
+//! çağrıldı; beklenen değerler o çıktıdır (5 Ara 2026).
+//!
+//! v1 vektörleri (deneme_karari): v1 `.pyd` çıktısı (21 Kas 2026). v2'de
+//! deneme yok; bu testler yalnız miras `deneme_karari`nın davranışını kilitler.
+//! Yeniden üretme komutu bu dosyanın sonundaki yorumda.
 
-use muhasebe_lisans::karar::{DenemeDurumu, deneme_karari};
+#![allow(deprecated)]
+
+use muhasebe_lisans::karar::{BiletKarari, DenemeDurumu, bilet_karari, deneme_karari, kilit_metni};
+
+/// `lisans_hizli.bilet_karari` dönüşünü (durum, bitis, kalan) biçimine çevirir;
+/// geçersiz bilet Python'daki gibi ("", None, None).
+fn py(k: Option<BiletKarari>) -> (String, Option<String>, Option<i64>) {
+    match k {
+        None => (String::new(), None, None),
+        Some(k) => (k.durum.as_str().to_string(), k.bitis, k.kalan_gun),
+    }
+}
+
+#[test]
+fn v2_bilet_karari_altin_vektorleri() {
+    // (modul, bilet_modul, hwid, kabul, until, bugun) -> lisans_hizli v2 çıktısı
+    type V<'a> = (&'a str, Option<&'a str>, &'a str, &'a [&'a str], &'a str, &'a str, (&'a str, Option<&'a str>, Option<i64>));
+    let vektorler: [V; 12] = [
+        ("kdv", Some("paket"), "H", &["H"], "2027-01-01", "2026-12-05", ("aktif", Some("2027-01-01"), Some(27))),
+        ("mizan", Some("paket"), "H", &["H"], "2027-01-01", "2026-12-05", ("aktif", Some("2027-01-01"), Some(27))),
+        ("sgk", Some("paket"), "H", &["H"], "2026-12-05", "2026-12-05", ("aktif", Some("2026-12-05"), Some(0))),
+        ("kasa", Some("paket"), "H", &["H"], "2026-11-01", "2026-12-05", ("kilitli", Some("2026-11-01"), Some(-34))),
+        ("radar", Some(" PAKET "), "H", &["H"], "2027-06-30 23:59:59", "2026-12-05", ("aktif", Some("2027-06-30"), Some(207))),
+        ("kdv", Some("paket"), "H", &["G"], "2027-01-01", "2026-12-05", ("", None, None)),
+        ("mizan", Some("kdv"), "H", &["H"], "2027-01-01", "2026-12-05", ("", None, None)),
+        ("kasa", Some("kasa"), "H", &["H"], "2027-01-01", "2026-12-05", ("aktif", Some("2027-01-01"), Some(27))),
+        ("sgk", None, "H", &["H"], "2027-01-01", "2026-12-05", ("", None, None)),
+        ("kdv", None, "H", &["H"], "2027-01-01", "2026-12-05", ("aktif", Some("2027-01-01"), Some(27))),
+        ("mizan", Some("paket"), "H", &["G", "H"], "", "2026-12-05", ("aktif", None, None)),
+        ("paket", Some("kdv"), "H", &["H"], "2027-01-01", "2026-12-05", ("", None, None)),
+    ];
+    for (modul, bm, hwid, kabul, until, bugun, (durum, bitis, kalan)) in vektorler {
+        let gercek = py(bilet_karari(modul, bm, hwid, kabul, Some(until), bugun).unwrap());
+        let beklenen = (durum.to_string(), bitis.map(str::to_string), kalan);
+        assert_eq!(gercek, beklenen, "vektör: {modul} {bm:?} {kabul:?} {until:?}");
+    }
+}
+
+#[test]
+fn v2_kilit_metni_altin_vektorleri() {
+    let kilit = (
+        "Lisans gerekli".to_string(),
+        "Bu modül için geçerli bir lisans yok. Satın aldığınız ürün anahtarını girin: muhasebepaketi.com.tr/lisans".to_string(),
+    );
+    let aktif = ("Aktif".to_string(), "Lisans geçerli.".to_string());
+    assert_eq!(kilit_metni("kilitli", "yok", None), kilit);
+    assert_eq!(kilit_metni("kilitli", "deneme", Some(3)), kilit);
+    assert_eq!(kilit_metni("aktif", "bilet", Some(10)), aktif);
+    assert_eq!(kilit_metni("deneme", "deneme", Some(5)), aktif);
+}
 
 #[test]
 fn deneme_karari_altin_vektorler() {
@@ -74,11 +125,13 @@ fn deneme_durumu_sozi_metinleri() {
 }
 
 // Altın vektörleri yeniden üretmek için (Muhasebe Paketi kökünde):
-//   1) rust\lisans_hizli\target\release\lisans_hizli.dll dosyasını bir klasöre
-//      "lisans_hizli.pyd" olarak kopyala;
-//   2) .venv-derle\Scripts\python.exe ile:
+//   1) `cargo build --release` (rust/lisans_hizli); Windows'ta
+//      target\release\lisans_hizli.dll -> "lisans_hizli.pyd", Linux/macOS'ta
+//      target/release/liblisans_hizli.so -> "lisans_hizli.so" olarak bir klasöre kopyala;
+//   2) o klasör sys.path'teyken:
 //      import lisans_hizli as l
-//      l.deneme_karari(modul, ilk_deneme, kurulum, bugun, deneme_gun, satir_var)
-//      l.kalan_gun(bitis, bugun); l.bilet_karari(...)
+//      l.bilet_karari(modul, bilet_modul, hwid, kabul, until, bugun)
+//      l.kilit_metni(durum, kaynak, kalan_gun); l.kalan_gun(bitis, bugun)
+//      (v1 deneme_karari yalnız v1 .pyd'de vardır; v2'de kaldırıldı.)
 //   3) çıktıları yukarıdaki vektörlerle karşılaştır; fark VARSA önce Python
 //      testlerine (test_lisans_cekirdek_native.py) bak, sonra burada düzelt.

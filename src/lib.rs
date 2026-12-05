@@ -3,9 +3,10 @@
 //! Bağlayıcı sözleşme: Muhasebe Paketi'nin özel kaynak deposundaki
 //! `docs/LISANS_SOZLESMESI.md`.
 //!
-//! Not: crate 21 Kas 2026 (v1) sözleşmesine göre yazıldı. 25 Kas'tan beri
-//! (v2) deneme yok ve `modul: "paket"` bileti tüm modülleri açar; bu crate
-//! henüz bunu uygulamıyor. Farklar README'nin "Bilinen farklar" bölümünde.
+//! Lisans v2 (25 Kas 2026) ile uyumlu: deneme yok, bileti olmayan kapı
+//! kilitlidir; `modul: "paket"` bileti tüm modülleri açar. v1 deneme API'si
+//! (`deneme_karari`, `deneme_anahtari`, `DENEME_GUN`, ...) yalnız miras kod
+//! için duruyor ve `#[deprecated]`.
 //! Bu crate Python satırının (`lisans.py`, `lisans_cekirdek.py`,
 //! `rust/lisans_hizli` pyo3 eklentisi) Rust karşılığıdır ve aynı kuralları
 //! uygular: girdi alır, karar döner. Disk, kayıt defteri ve ağ erişimi YOK;
@@ -29,11 +30,12 @@ pub mod tarih;
 
 pub use anahtar::{AnahtarBilgisi, imzali_anahtar_dogrula};
 pub use bilet::{Govde, bilet_dogrula};
-pub use karar::{
-    BiletDurumu, BiletKarari, DenemeDurumu, DenemeKarari, bilet_karari, deneme_karari,
-    kilit_metni,
-};
-pub use kimlik::{cihaz_id, deneme_anahtari};
+pub use karar::{BiletDurumu, BiletKarari, bilet_karari, kilit_metni};
+#[allow(deprecated)]
+pub use karar::{DenemeDurumu, DenemeKarari, deneme_karari};
+pub use kimlik::cihaz_id;
+#[allow(deprecated)]
+pub use kimlik::deneme_anahtari;
 pub use tarih::{gun_tarih, kalan_gun, tarih_gun};
 
 use std::fmt;

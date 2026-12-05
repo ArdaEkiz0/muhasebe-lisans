@@ -4,7 +4,7 @@
 //! - Üretim: worker_v2 `biletImzala` (v1: `worker/index.js` `yetkiImzala`) —
 //!   imzalanan yük **govde JSON'unun ham UTF-8 baytlarıdır**, b64 metni DEĞİL.
 //!   v2 gövdesi: `{hwid, until, iat, modul, key, tip, min_surum, donem_sonu}`;
-//!   burada yalnız `hwid/until/iat/modul` çözülür.
+//!   hepsi çözülür, bilinmeyen alanlar yok sayılır.
 //! - Tüketim: `lisans.py` `_bilet_dogrula` — 2 bölüm, imzasız
 //!   bilet None; gövde dict değilse None. Fail-closed.
 //!
@@ -19,14 +19,36 @@ use crate::b64;
 use crate::imza::dogrulayici;
 
 /// Çözümlenmiş bilet gövdesi. Python `.get()` hoşgörüsüyle: alan yoksa
-/// varsayılan (`hwid`/`until` boş string, `iat_ms`/`modul` None).
+/// varsayılan (metin alanları boş string, `iat_ms`/`modul` None).
+///
+/// `#[non_exhaustive]`: sunucu gövdeye alan ekledikçe buraya da eklenebilsin
+/// diye dışarıdan struct literal ile kurulamaz; `Govde::default()` kullanın.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
+#[non_exhaustive]
 pub struct Govde {
     pub hwid: String,
     pub until: String,
     pub iat_ms: Option<i64>,
-    /// Yoksa None: ESKİ bilet. Çağıran `karar::bilet_karari` bunu "kdv" sayar.
+    /// Yoksa None: ESKİ (v1) bilet; `karar::bilet_karari` bunu "kdv" sayar.
+    /// v2'de "paket" (tüm modüller) ya da tek ürün adı.
     pub modul: Option<String>,
+    /// v2: biletin bağlı olduğu `MP-XXXX-XXXX-XXXX` ürün anahtarı.
+    pub key: String,
+    /// v2: lisans tipi (sunucunun verdiği metin; crate yorumlamaz).
+    pub tip: String,
+    /// v2: bu lisansla çalışması gereken en düşük uygulama sürümü (uyarı için).
+    pub min_surum: String,
+    /// v2: abonelik dönemi sonu `YYYY-MM-DD` (uyarı için; kapıyı `until` belirler).
+    pub donem_sonu: String,
+}
+
+impl Govde {
+    /// v2 paket bileti mi (`modul == "paket"`, trim + küçük harf)?
+    pub fn paket_mi(&self) -> bool {
+        self.modul
+            .as_deref()
+            .is_some_and(|m| m.trim().eq_ignore_ascii_case(crate::sabitler::PAKET_MODUL))
+    }
 }
 
 /// İmzalı bileti doğrular ve gövdesini çözümler.
@@ -56,6 +78,10 @@ pub fn bilet_dogrula(bilet: &str, acik_anahtar_b64: &str) -> Result<Govde, Hata>
         until: string_al("until"),
         iat_ms: nesne.get("iat").and_then(serde_json::Value::as_i64),
         modul: nesne.get("modul").and_then(|v| v.as_str()).map(str::to_string),
+        key: string_al("key"),
+        tip: string_al("tip"),
+        min_surum: string_al("min_surum"),
+        donem_sonu: string_al("donem_sonu"),
     })
 }
 
@@ -90,6 +116,30 @@ mod testler {
     }
 
     #[test]
+    fn v2_paket_govdesi_tum_alanlariyla_cozulur() {
+        let (imzalayan, acik) = test_anahtarlari();
+        let govde_json = r#"{"hwid":"KDV-ABCD-EFGH-JKMN-PQRS","until":"2027-12-05","iat":1764900000000,"modul":"paket","key":"MP-ABCD-EFGH-JKMN","tip":"yillik","min_surum":"3.2.0","donem_sonu":"2027-11-30","yeni_alan":1}"#;
+        let govde = bilet_dogrula(&bilet_uret(&imzalayan, govde_json), &acik).unwrap();
+        assert!(govde.paket_mi());
+        assert_eq!(govde.modul.as_deref(), Some("paket"));
+        assert_eq!(govde.key, "MP-ABCD-EFGH-JKMN");
+        assert_eq!(govde.tip, "yillik");
+        assert_eq!(govde.min_surum, "3.2.0");
+        assert_eq!(govde.donem_sonu, "2027-11-30");
+        assert_eq!(govde.until, "2027-12-05");
+    }
+
+    #[test]
+    fn paket_mi_yalniz_paket_modulunde() {
+        let mut g = Govde::default();
+        assert!(!g.paket_mi(), "modülsüz eski bilet paket değildir");
+        g.modul = Some("kdv".into());
+        assert!(!g.paket_mi());
+        g.modul = Some(" Paket ".into());
+        assert!(g.paket_mi());
+    }
+
+    #[test]
     fn tahrif_edilmis_govde_dusur() {
         let (imzalayan, acik) = test_anahtarlari();
         let bilet =
@@ -112,6 +162,8 @@ mod testler {
         let govde = bilet_dogrula(&bilet, &acik).unwrap();
         assert_eq!(govde.modul, None);
         assert_eq!(govde.until, "");
+        assert_eq!(govde.key, "");
+        assert_eq!(govde.donem_sonu, "");
         assert_eq!(govde.iat_ms, Some(5));
     }
 
