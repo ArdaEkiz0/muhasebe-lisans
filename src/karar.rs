@@ -1,13 +1,18 @@
-//! SAF karar mantığı — Python `rust/lisans_hizli/src/lib.rs` (pyo3) v1 ile
-//! birebir aynı kurallar. v2 (25 Kas) `lisans_hizli`'den `deneme_karari`yı
-//! çıkardı ve `bilet_karari`na `modul == "paket"` kuralını ekledi; bu dosya
-//! henüz v1'de (bkz. README "Bilinen farklar"). Eşitlik `tests/sozlesme.rs`'deki altın vektörlerle
-//! (canlı .pyd'den üretildi) kilitlidir.
+//! SAF karar mantığı — Python `rust/lisans_hizli/src/lib.rs` (pyo3) v2 ile
+//! birebir aynı kurallar: `bilet_karari`nda `modul == "paket"` bileti TÜM
+//! modülleri açar; `kilit_metni` v2 metinlerini verir. Eşitlik
+//! `tests/sozlesme.rs`'deki altın vektörlerle kilitlidir.
+//!
+//! v2'de (25 Kas 2026) deneme kalktı. `deneme_karari` ve deneme türleri
+//! yalnız miras kod olarak duruyor (sözleşme §11) ve `#[deprecated]`; yeni
+//! kapılar bileti yoksa doğrudan kilitlidir.
 
 use crate::Hata;
+use crate::sabitler::PAKET_MODUL;
 use crate::tarih::{gun_tarih, kalan_gun_gune, tarih_gun};
 
-/// Deneme durum makinesinin üç hâli (`lisans_cekirdek.Durum` alt kümesi).
+/// ESKİ (v1) deneme durum makinesinin üç hâli (`lisans_cekirdek.Durum` alt kümesi).
+#[deprecated(since = "0.2.0", note = "v2'de deneme yok; bileti olmayan kapı kilitlidir")]
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DenemeDurumu {
     /// Saat henüz işlemiyor; kullanıcı "Denemeyi başlat" diyecek.
@@ -18,6 +23,7 @@ pub enum DenemeDurumu {
     Kilitli,
 }
 
+#[allow(deprecated)]
 impl DenemeDurumu {
     /// Python tarafının sözleşme metinleri (DB/kayıt değerleri bunlar).
     pub fn as_str(&self) -> &'static str {
@@ -29,6 +35,8 @@ impl DenemeDurumu {
     }
 }
 
+#[deprecated(since = "0.2.0", note = "v2'de deneme yok; bileti olmayan kapı kilitlidir")]
+#[allow(deprecated)]
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DenemeKarari {
     pub durum: DenemeDurumu,
@@ -37,10 +45,15 @@ pub struct DenemeKarari {
     pub kalan_gun: i64,
 }
 
-/// Deneme kararı — `lisans_hizli.deneme_karari` ile aynı kural:
+/// ESKİ (v1) deneme kararı — v1 `lisans_hizli.deneme_karari` ile aynı kural:
 /// taban önce kayıttaki `ilk_deneme`, yoksa kurulum günü; **kurulum daha
 /// eskiyse o kazanır** (DB silinerek deneme uzatılamaz); taban gelecekteyse
 /// bugüne kırpılır (saat ileri alma denemesi). Gün TAKVİM günüdür.
+///
+/// v2'de Python hattında karşılığı yok; yalnız v1 kayıtlarını yorumlamak
+/// isteyen miras kod için duruyor. Yeni kapı bunu ÇAĞIRMAMALI.
+#[deprecated(since = "0.2.0", note = "v2'de deneme yok; bileti olmayan kapı kilitlidir")]
+#[allow(deprecated)]
 pub fn deneme_karari(
     ilk_deneme: Option<&str>,
     kurulum: Option<&str>,
@@ -100,14 +113,19 @@ pub struct BiletKarari {
     pub kalan_gun: Option<i64>,
 }
 
-/// Bilet → modül kararı; `Ok(None)` = bilet bu modül/cihaz için geçersiz
-/// (v1'de çağıran denemeye düşerdi; v2'de kilit). İMZA DOĞRULAMASI burada değil: çağıran önce
-/// `bilet::bilet_dogrula` ile doğrulamalı, sonra gövdeyi buraya vermeli.
+/// Bilet → modül kararı; `Ok(None)` = bilet bu modül/cihaz için geçersiz,
+/// v2'de çağıran için anlamı KİLİT (denemeye düşülmez). İMZA DOĞRULAMASI
+/// burada değil: çağıran önce `bilet::bilet_dogrula` ile doğrulamalı, sonra
+/// gövdeyi buraya vermeli.
 ///
-/// `modul` küçük harfli beklenir ("kdv", "mizan", "sgk", ...). `modul`
-/// alanı olmayan ESKİ biletler yalnız "kdv" sayılır (geriye uyum,
-/// `lisans_hizli` `bilet_karari`). DİKKAT: v2 `"paket"` biletini burası
-/// başka modüller için kabul ETMEZ; `lisans_hizli` v2 eder.
+/// `modul` küçük harfli beklenir ("kdv", "mizan", "sgk", "kasa", ...).
+/// Eşleşme kuralı v2 `lisans_hizli` `bilet_karari` ile birebir:
+/// - `bilet_modul == "paket"` (trim + küçük harf) TÜM modülleri açar;
+/// - aksi hâlde `bilet_modul == modul` olmalı;
+/// - `modul` alanı olmayan ESKİ (v1) biletler yalnız "kdv" sayılır.
+///
+/// Boş `until` süresiz aktif döner (`lisans_hizli` ile aynı). worker_v2 boş
+/// `until` üretmez; etkinleştirmede boş `until`'i reddetmek çağıranın işidir.
 pub fn bilet_karari(
     modul: &str,
     bilet_modul: Option<&str>,
@@ -122,7 +140,7 @@ pub fn bilet_karari(
         return Ok(None);
     }
     let bm = bilet_modul.unwrap_or("kdv").trim().to_lowercase();
-    if bm != modul {
+    if bm != PAKET_MODUL && bm != modul {
         return Ok(None);
     }
     let until_dilim = until.unwrap_or("").trim();
@@ -135,36 +153,29 @@ pub fn bilet_karari(
     Ok(Some(BiletKarari { durum, bitis: Some(until_kisa), kalan_gun: Some(kalan) }))
 }
 
-/// Kilit ekranı metni: (başlık, açıklama). `lisans_cekirdek.kilit_mesaji`
-/// aynası — müşteriye görünen strings BİREBİR değiştirilmez.
-/// `kalan_gun` None iken Python f-string'i gibi kelimenin tamama "None" yazılır.
+/// Kilit ekranı metni: (başlık, açıklama). v2 `lisans_hizli.kilit_metni` /
+/// `lisans_cekirdek.kilit_mesaji` aynası — müşteriye görünen metinler BİREBİR
+/// değiştirilmez.
+///
+/// v2: deneme kalktı; "kilitli" her zaman "bu cihazda ürün anahtarı yok"
+/// demektir ve kullanıcıyı anahtar girişine yollar. `kaynak` ve `kalan_gun`
+/// API uyumu için duruyor, metni etkilemez; "kilitli" dışındaki her durum
+/// (eski "deneme" dahil) "Aktif" metnini alır.
 pub fn kilit_metni(durum: &str, kaynak: &str, kalan_gun: Option<i64>) -> (String, String) {
+    let _ = (kaynak, kalan_gun);
     match durum {
-        "deneme" => (
-            "Deneme sürümü".into(),
-            format!(
-                "{} gün kaldı.",
-                kalan_gun.map(|k| k.to_string()).unwrap_or_else(|| "None".into())
-            ),
+        "kilitli" => (
+            "Lisans gerekli".into(),
+            "Bu modül için geçerli bir lisans yok. Satın aldığınız ürün \
+             anahtarını girin: muhasebepaketi.com.tr/lisans"
+                .into(),
         ),
-        "kilitli" => {
-            if kaynak == "deneme" {
-                (
-                    "Deneme süresi doldu".into(),
-                    "Bu modülün 15 günlük denemesi bitti. Devam etmek için lisans alın.".into(),
-                )
-            } else {
-                (
-                    "Lisans gerekli".into(),
-                    "Bu modül için geçerli bir lisans bulunamadı.".into(),
-                )
-            }
-        }
         _ => ("Aktif".into(), "Lisans geçerli.".into()),
     }
 }
 
 #[cfg(test)]
+#[allow(deprecated)]
 mod testler {
     use super::*;
 
@@ -245,19 +256,52 @@ mod testler {
     }
 
     #[test]
-    fn kilit_metni_python_metinleriyle_ayni() {
+    fn paket_bileti_tum_modulleri_acar() {
+        for modul in ["kdv", "mizan", "sgk", "kasa"] {
+            let k = bilet_karari(modul, Some("paket"), "X", &["X"], Some("2027-01-01"), "2026-11-25")
+                .unwrap()
+                .unwrap_or_else(|| panic!("paket bileti {modul} kapısını açmalı"));
+            assert_eq!(k.durum, BiletDurumu::Aktif);
+            assert_eq!(k.bitis.as_deref(), Some("2027-01-01"));
+        }
+        // Büyük harf / boşluk toleransı:
+        assert!(bilet_karari("sgk", Some(" PAKET "), "X", &["X"], None, "2026-11-25").unwrap().is_some());
+    }
+
+    #[test]
+    fn paket_bileti_baska_cihazda_acmaz() {
+        let k = bilet_karari("kdv", Some("paket"), "KDV-AA", &["KDV-BB"], Some("2027-01-01"), "2026-11-25").unwrap();
+        assert_eq!(k, None);
+    }
+
+    #[test]
+    fn paket_bileti_suresi_gecince_kilitli() {
+        let k = bilet_karari("mizan", Some("paket"), "X", &["X"], Some("2026-11-01"), "2026-11-25")
+            .unwrap()
+            .unwrap();
+        assert_eq!(k.durum, BiletDurumu::Kilitli);
+        assert_eq!(k.kalan_gun, Some(-24));
+    }
+
+    #[test]
+    fn tek_modul_bileti_paketi_acmaz() {
+        // "kdv" bileti başka modülü açmaz; "paket" adlı bir modül de yoktur ama
+        // modul=="paket" sorgusu yalnız paket biletiyle eşleşir.
+        assert_eq!(bilet_karari("sgk", Some("kdv"), "X", &["X"], None, "2026-11-25").unwrap(), None);
+        assert_eq!(bilet_karari("paket", Some("kdv"), "X", &["X"], None, "2026-11-25").unwrap(), None);
+    }
+
+    #[test]
+    fn kilit_metni_v2_metinleri() {
+        let (baslik, aciklama) = kilit_metni("kilitli", "yok", None);
+        assert_eq!(baslik, "Lisans gerekli");
         assert_eq!(
-            kilit_metni("deneme", "deneme", Some(5)),
-            ("Deneme sürümü".into(), "5 gün kaldı.".into())
+            aciklama,
+            "Bu modül için geçerli bir lisans yok. Satın aldığınız ürün anahtarını girin: muhasebepaketi.com.tr/lisans"
         );
-        assert_eq!(
-            kilit_metni("kilitli", "deneme", None).1,
-            "Bu modülün 15 günlük denemesi bitti. Devam etmek için lisans alın."
-        );
-        assert_eq!(
-            kilit_metni("kilitli", "lisans", None).0,
-            "Lisans gerekli"
-        );
-        assert_eq!(kilit_metni("deneme", "deneme", None).1, "None gün kaldı.");
+        // Kaynak metni etkilemez (v1'deki "deneme süresi doldu" dalı kalktı):
+        assert_eq!(kilit_metni("kilitli", "deneme", Some(-3)), (baslik.clone(), aciklama.clone()));
+        assert_eq!(kilit_metni("aktif", "bilet", Some(10)), ("Aktif".into(), "Lisans geçerli.".into()));
+        assert_eq!(kilit_metni("deneme", "deneme", Some(5)).0, "Aktif");
     }
 }

@@ -35,6 +35,7 @@ pub fn cihaz_id(tohum: &str, onek: &str) -> String {
 /// ESKİ (v1) `lisans.py` deneme satırı tarifi; paket.db `moduller.modul` kolonu da
 /// modül başına benzer bir anahtar taşır — çağıran hangi tohumu kullanacağını
 /// sözleşmeden bilir.
+#[deprecated(since = "0.2.0", note = "v2'de deneme yok; yalnız eski kayıtları tanımak için")]
 pub fn deneme_anahtari(tohum: &str) -> String {
     let ozet = sha256_hex(tohum);
     format!("DENEME-{}", &ozet[ozet.len() - 12..])
@@ -61,6 +62,7 @@ mod testler {
     }
 
     #[test]
+    #[allow(deprecated)]
     fn deneme_anahtari_abc() {
         assert_eq!(deneme_anahtari("abc"), "DENEME-ff61f20015ad");
     }

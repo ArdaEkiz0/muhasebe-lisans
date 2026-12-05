@@ -50,25 +50,38 @@ dokuman cakisirsa once testlere bak.
 - `sabitler`: Python ile paylasilan sabitler ve GOMULU ACIK ANAHTARLAR
   (bunlar zaten her dagitilan ikiliye gomuludur; gizli degildir).
 
-## Bilinen farklar (crate henuz v2'ye guncellenmedi)
+## Python v2 ile uyum (0.2.0)
 
-Crate'in kodu 21 Kas 2026'daki v1 sozlesmesine gore yazildi. Python hattiyla
-su farklar var; kod degisikligi ayri bir is olarak bekliyor:
+0.2.0'dan beri crate, Python hattinin v2 davranisini izler (altin vektorler
+`rust/lisans_hizli` v2'den uretildi, bkz. `tests/sozlesme.rs`), gomulu acik anahtarlarin gecerliligi.
 
-- `karar::bilet_karari`, `modul: "paket"` biletini diger modulleri acan
-  bilet olarak **kabul etmez**; yalnizca birebir modul eslesmesine bakar.
-  `lisans_hizli` v2'de `"paket"` tum modulleri acar. Bir native urun v2
-  paket biletini okuyacaksa cagiran bunu simdilik kendisi ele almalidir.
-- `karar::deneme_karari`, `kimlik::deneme_anahtari`, `DenemeDurumu`,
-  `sabitler::DENEME_GUN` ve `sabitler::CEVRIMDISI_GUN` v1 deneme akisindan
-  kalmadir. Python hattinda ve worker_v2'de karsiliklari yoktur; altin
-  vektor testleri ve API uyumu icin duruyorlar. Yeni kodda kullanmayin.
-- `until` alani bos bilet `bilet_karari`'nda suresiz aktif sayilir. v2'de
-  sunucu bos `until` uretmez ve istemci etkinlestirmede bos `until`'i
-  reddeder; bu kontrol cagirana duser.
-- `bilet::Govde` yalnizca `hwid`, `until`, `iat`, `modul` alanlarini verir.
-  v2 govdesindeki `key`, `tip`, `min_surum`, `donem_sonu` imza kapsaminda
-  dogrulanir ama disari verilmez.
+- `karar::bilet_karari`: `modul == "paket"` bileti **tum modullerin**
+  kapisini acar; aksi hâlde birebir modul eslesmesi gerekir; `modul` alani
+  olmayan eski (v1) bilet yalnizca KDV sayilir. `Ok(None)` = kilit (denemeye
+  dusulmez).
+- `karar::kilit_metni`: v2 metinleri. "kilitli" her zaman "Lisans gerekli" +
+  urun anahtari yonlendirmesi; "deneme suresi doldu" metni kalkti.
+- `bilet::Govde`: v2 alanlarini da verir (`key`, `tip`, `min_surum`,
+  `donem_sonu`) ve `paket_mi()` yardimcisi var. `#[non_exhaustive]`: struct
+  literal yerine `Govde::default()` kullanin.
+- `sabitler::PAKET_MODUL = "paket"` eklendi.
+- v1 deneme API'si (`karar::deneme_karari`, `DenemeDurumu`, `DenemeKarari`,
+  `kimlik::deneme_anahtari`, `sabitler::DENEME_GUN`, `sabitler::CEVRIMDISI_GUN`)
+  silinmedi ama `#[deprecated]`: sozlesme §11 bunlari "yalniz miras kod"
+  olarak sayiyor. Yeni kapi bunlari cagirmamali; bileti olmayan kapi
+  kilitlidir. Bir sonraki kirici surumde kaldirilabilirler.
+
+Bilinen tek ayrinti: `until` alani bos bilet, `lisans_hizli` v2'de oldugu
+gibi suresiz aktif sayilir. worker_v2 bos `until` uretmez; etkinlestirmede
+bos `until`'i reddetmek cagiranin isidir.
+
+### 0.1 → 0.2 gecisi
+
+- `kilit_metni("kilitli", "deneme", ..)` artik deneme metni dondurmez.
+- `bilet_karari` artik `"paket"` biletini her modul icin kabul eder; cagiran
+  bunu kendisi ele aliyorsa o kodu kaldirabilir.
+- `Govde { .. }` literal'i derlenmez; `Govde::default()` + alan atamasi.
+- Deneme API'si icin derleme uyarisi gelir; v2 kapisinda o dal kaldirilmali.
 
 ## Ne yapMAZ
 
@@ -89,5 +102,6 @@ let govde = bilet_dogrula(&ticket, sabitler::PAKET_YETKI_ACIK_ANAHTARI)?; // Err
 ## Test
 
 `cargo test`: tarih gidip-gelir, imza kurallari (gecerli/tahrif edilmis),
-grace asimi, altin vektorler (21 Kas 2026'da canli `lisans_hizli.pyd` ile
-uretildi, bkz. `tests/sozlesme.rs`), gomulu acik anahtarlarin gecerliligi.
+grace asimi, paket bileti kurallari, altin vektorler (v2: 5 Ara 2026'da
+`lisans_hizli` v2 ile; v1 deneme: 21 Kas 2026'da canli `.pyd` ile uretildi,
+bkz. `tests/sozlesme.rs`), gomulu acik anahtarlarin gecerliligi.

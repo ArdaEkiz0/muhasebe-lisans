@@ -5,16 +5,22 @@
 //! BOZAR; ikisi birlikte hareket eder. Python karşılıkları yorumda, satır
 //! numarası yerine ad ile verilir (satır numaraları hızla eskiyordu).
 //! v2 (25 Kas 2026): deneme kalktı; `DENEME_GUN` ve `CEVRIMDISI_GUN` yalnız
-//! v1 uyumu ve altın vektörler için duruyor.
+//! v1 uyumu için duruyor ve 0.2.0'dan beri `#[deprecated]`.
 
 /// ESKİ (v1) deneme süresi, gün. v2'de deneme YOK: `lisans.py`,
 /// `lisans_cekirdek.py` ve worker_v2'de karşılığı kalmadı; yalnız eski
 /// worker (v1) `DEMO_DAYS` hâlâ 15. Yeni kodda kullanmayın.
+#[deprecated(since = "0.2.0", note = "v2'de deneme yok")]
 pub const DENEME_GUN: i64 = 15;
 
 /// ESKİ (v1): sunucu hiç görmemiş kurulumun çevrimdışı çalışma hakkı, gün.
 /// v2'de `lisans.py`'den kaldırıldı (bilet yoksa kilit). Yeni kodda kullanmayın.
+#[deprecated(since = "0.2.0", note = "v2'de bilet yoksa kilit; çevrimdışı hak yok")]
 pub const CEVRIMDISI_GUN: i64 = 3;
+
+/// v2 paket biletinin `modul` değeri: bu bilet TÜM modüllerin kapısını açar.
+/// `lisans_cekirdek.py` `PAKET`, `lisans_hizli` `bilet_karari`.
+pub const PAKET_MODUL: &str = "paket";
 
 /// Satılmış anahtar için bitişten sonraki tolerans, gün. `lisans.py` `GRACE_GUN`.
 pub const GRACE_GUN: i64 = 14;
